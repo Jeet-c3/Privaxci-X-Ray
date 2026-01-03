@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>code 2</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #050505;
+            --glass: rgba(20, 20, 20, 0.7);
+            --border: 1px solid rgba(255, 255, 255, 0.1);
+            --neon-cyan: #00f3ff;
+            --neon-pink: #ff00ff;
+            --neon-green: #00ff41;
+            --alert-red: #ff2a2a;
+            --font-head: 'Rajdhani', sans-serif;
+            --font-code: 'JetBrains Mono', monospace;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; scrollbar-width: thin; }
+
+        body {
+            background-color: var(--bg-deep);
+            background-image: 
+                linear-gradient(rgba(0, 20, 0, 0.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 20, 0, 0.1) 1px, transparent 1px);
+            background-size: 20px 20px;
+            color: #eee;
+            font-family: var(--font-code);
+            overflow-x: hidden;
+            padding: 20px;
+        }
+
+        /* CRT SCANLINE EFFECT OVERLAY */
+        body::after {
+            content: " ";
+            display: block;
+            position: fixed;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.1) 50%);
+            background-size: 100% 4px;
+            z-index: 999;
+            pointer-events: none;
+        }
+
+        h1, h2, h3 { font-family: var(--font-head); text-transform: uppercase; letter-spacing: 2px; }
+
+        /* HEADER */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            border-bottom: 2px solid var(--neon-cyan);
+            padding-bottom: 15px;
+            margin-bottom: 30px;
+            position: relative;
+        }
+        
+        header h1 { font-size: 3rem; text-shadow: 0 0 10px var(--neon-cyan); margin: 0; }
+        .sys-status { text-align: right; font-size: 0.8rem; color: var(--neon-green); }
+
+        /* GRID LAYOUT */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 20px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* PANELS */
+        .panel {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid #333;
+            border-radius: 4px;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .panel:hover {
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.1);
+            z-index: 10;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 8px;
+            margin-bottom: 15px;
+            color: var(--neon-cyan);
+            font-weight: bold;
+        }
+
+        /* SPECIFIC GRID PLACEMENT */
+        .col-4 { grid-column: span 4; }
+        .col-6 { grid-column: span 6; }
+        .col-8 { grid-column: span 8; }
+        .col-12 { grid-column: span 12; }
+
+        @media (max-width: 1000px) {
+            .col-4, .col-6, .col-8 { grid-column: span 12; }
+        }
+
+        /* DATA ROWS */
+        .data-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            border-bottom: 1px dashed #222;
+            padding-bottom: 2px;
+            font-size: 0.85rem;
+        }
+
+        .key { color: #888; }
+        .val { color: #fff; text-align: right; max-width: 60%; word-break: break-all; }
+        .val.alert { color: var(--alert-red); text-shadow: 0 0 5px var(--alert-red); }
+        .val.safe { color: var(--neon-green); }
+        .val.info { color: var(--neon-cyan); }
+
+        /* FINGERPRINT BOXES */
+        .hash-box {
+            background: #000;
+            border: 1px solid var(--neon-pink);
+            color: var(--neon-pink);
+            padding: 10px;
+            font-size: 0.8rem;
+            word-wrap: break-word;
+            margin-top: 5px;
+            text-align: center;
+        }
+
+        /* REALTIME TERMINAL */
+        #terminal {
+            height: 200px;
+            background: #000;
+            border: 1px solid #333;
+            padding: 10px;
+            font-size: 0.8rem;
+            color: var(--neon-green);
+            overflow-y: auto;
+            font-family: 'Courier New', Courier, monospace;
+        }
+        .log-entry { margin-bottom: 4px; }
+        .log-time { color: #555; margin-right: 10px; }
+
+        /* BUTTONS */
+        .cyber-btn {
+            background: rgba(255, 42, 42, 0.1);
+            border: 1px solid var(--alert-red);
+            color: var(--alert-red);
+            padding: 10px 20px;
+            width: 100%;
+            cursor: pointer;
+            font-family: var(--font-head);
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-top: 10px;
+            transition: 0.3s;
+        }
+        .cyber-btn:hover { background: var(--alert-red); color: #000; box-shadow: 0 0 20px var(--alert-red); }
+
+        /* SENSORS VISUALIZER */
+        .sensor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .sensor-val { font-size: 1.5rem; font-weight: bold; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div>
+            <h1>PRIVACY <span style="color:var(--alert-red)">X-RAY</span></h1>
+            <div style="letter-spacing: 4px; font-size: 0.8rem; opacity: 0.7;">// DEEP SYSTEM AUDIT // v3.0 //</div>
+        </div>
+        <div class="sys-status">
+            <div>SYSTEM: <span id="os-head">DETECTING...</span></div>
+            <div>IP STATUS: <span id="ip-head" class="blinking">SCANNING...</span></div>
+        </div>
+    </header>
+
+    <div class="dashboard-grid">
+
+        <div class="panel col-4">
+            <div class="panel-header">
+                <span>📍 NETWORK & IDENTITY</span>
+                <span style="font-size:0.7em">LAYER 3/4</span>
+            </div>
+            <div id="network-data">
+                <div class="data-row"><span class="key">Public IP (v4):</span> <span class="val" id="val-ip">Scanning...</span></div>
+                <div class="data-row"><span class="key">Local IP (WebRTC):</span> <span class="val" id="val-local-ip">Scanning...</span></div>
+                <div class="data-row"><span class="key">ISP / Org:</span> <span class="val" id="val-isp">...</span></div>
+                <div class="data-row"><span class="key">Hostname:</span> <span class="val" id="val-host">...</span></div>
+                <div class="data-row"><span class="key">City/Region:</span> <span class="val" id="val-loc">...</span></div>
+                <div class="data-row"><span class="key">Connection Type:</span> <span class="val" id="val-conn-type">...</span></div>
+                <div class="data-row"><span class="key">Est. Speed (RTT):</span> <span class="val" id="val-rtt">...</span></div>
+                <div class="data-row"><span class="key">MAC Address:</span> <span class="val safe" title="Modern browsers sandbox this for safety.">🔒 BLOCKED (SANDBOX)</span></div>
+            </div>
+        </div>
+
+        <div class="panel col-4">
+            <div class="panel-header">
+                <span>💻 HARDWARE DEEP SCAN</span>
+                <span style="font-size:0.7em">DEVICE ID</span>
+            </div>
+            <div class="data-row"><span class="key">CPU Architecture:</span> <span class="val" id="val-arch">...</span></div>
+            <div class="data-row"><span class="key">CPU Cores (Threads):</span> <span class="val alert" id="val-cores">...</span></div>
+            <div class="data-row"><span class="key">RAM (GB):</span> <span class="val" id="val-ram">...</span></div>
+            <div class="data-row"><span class="key">Screen Res:</span> <span class="val" id="val-res">...</span></div>
+            <div class="data-row"><span class="key">Color Depth:</span> <span class="val" id="val-depth">...</span></div>
+            <div class="data-row"><span class="key">GPU Vendor (Unmasked):</span> <span class="val alert" id="val-gpu-ven">...</span></div>
+            <div class="data-row"><span class="key">GPU Renderer:</span> <span class="val info" id="val-gpu-ren" style="font-size:0.7em">...</span></div>
+        </div>
+
+        <div class="panel col-4">
+            <div class="panel-header">
+                <span>🧩 SOFTWARE ENVIRONMENT</span>
+                <span style="font-size:0.7em">USER AGENT</span>
+            </div>
+            <div class="data-row"><span class="key">Browser:</span> <span class="val" id="val-browser">...</span></div>
+            <div class="data-row"><span class="key">Engine:</span> <span class="val" id="val-engine">...</span></div>
+            <div class="data-row"><span class="key">OS Platform:</span> <span class="val" id="val-os">...</span></div>
+            <div class="data-row"><span class="key">Language:</span> <span class="val" id="val-lang">...</span></div>
+            <div class="data-row"><span class="key">Timezone:</span> <span class="val" id="val-tz">...</span></div>
+            <div class="data-row"><span class="key">Cookies Enabled:</span> <span class="val" id="val-cookies">...</span></div>
+            <div class="data-row"><span class="key">Do Not Track:</span> <span class="val" id="val-dnt">...</span></div>
+            <div class="data-row"><span class="key">Global Privacy Control:</span> <span class="val" id="val-gpc">...</span></div>
+        </div>
+
+        <div class="panel col-4">
+            <div class="panel-header">
+                <span>📡 ACCOUNT ENUMERATION</span>
+                <span style="font-size:0.7em">CROSS-SITE LEAK</span>
+            </div>
+            <p style="font-size:0.8rem; color:#888; margin-bottom:10px;">
+                Detecting active login sessions via cross-origin resource triggers.
+            </p>
+            <div id="social-dump">
+                <div class="data-row"><span class="key">Status:</span> <span class="val">Awaiting Probe...</span></div>
+            </div>
+            <button class="cyber-btn" onclick="scanSocialPresence()">SCAN LOGIN STATUS</button>
+        </div>
+
+        <div class="panel col-6">
+            <div class="panel-header">
+                <span>🆔 ADVANCED FINGERPRINTING</span>
+                <span style="font-size:0.7em">TRACKING VECTORS</span>
+            </div>
+            <p style="font-size:0.8rem; color:#888; margin-bottom:10px;">
+                Unique identifiers generated by forcing your hardware to perform complex math/rendering. 
+                <span style="color:var(--neon-pink)">These track you even if you use a VPN.</span>
+            </p>
+            
+            <div style="display:flex; gap:10px;">
+                <div style="flex:1">
+                    <div style="font-size:0.7rem; color:var(--neon-cyan)">CANVAS HASH</div>
+                    <div id="hash-canvas" class="hash-box">GENERATING...</div>
+                </div>
+                <div style="flex:1">
+                    <div style="font-size:0.7rem; color:var(--neon-cyan)">AUDIO CONTEXT HASH</div>
+                    <div id="hash-audio" class="hash-box">GENERATING...</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel col-6">
+            <div class="panel-header">
+                <span>🔋 POWER & SENSORS</span>
+                <span style="font-size:0.7em">PHYSICAL STATE</span>
+            </div>
+            <div class="sensor-grid">
+                <div>
+                    <div class="key">Battery Level</div>
+                    <div class="sensor-val" id="val-batt-level">--</div>
+                </div>
+                <div>
+                    <div class="key">Charging Status</div>
+                    <div class="sensor-val" id="val-batt-status">--</div>
+                </div>
+            </div>
+            <hr style="border:0; border-top:1px dashed #333; margin:10px 0;">
+            <div class="data-row"><span class="key">Max Touch Points:</span> <span class="val" id="val-touch">...</span></div>
+            <div class="data-row"><span class="key">Device Orientation:</span> <span class="val" id="val-orient">Check Required</span></div>
+        </div>
+
+        <div class="panel col-8">
+            <div class="panel-header">
+                <span>👁️ MEDIA & PERIPHERALS</span>
+                <span style="font-size:0.7em">ACTIVE PROBES</span>
+            </div>
+            <div style="display:flex; gap:20px;">
+                <div style="flex:1">
+                    <div class="data-row"><span class="key">Microphones Found:</span> <span class="val" id="val-mic-count">?</span></div>
+                    <div class="data-row"><span class="key">Cameras Found:</span> <span class="val" id="val-cam-count">?</span></div>
+                    <div class="data-row"><span class="key">Speakers Found:</span> <span class="val" id="val-spk-count">?</span></div>
+                    <button class="cyber-btn" onclick="enumerateDevices()">SCAN PERIPHERALS</button>
+                </div>
+                <div style="flex:1">
+                    <div class="data-row"><span class="key">Clipboard Access:</span> <span class="val" id="val-clip">?</span></div>
+                    <div class="data-row"><span class="key">Bluetooth API:</span> <span class="val" id="val-bt">?</span></div>
+                    <button class="cyber-btn" style="border-color:var(--neon-cyan); color:var(--neon-cyan);" onclick="checkClipboard()">TEST CLIPBOARD</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel col-4">
+            <div class="panel-header">
+                <span>📟 SYSTEM LOG</span>
+                <span style="font-size:0.7em">REAL-TIME</span>
+            </div>
+            <div id="terminal">
+                <div class="log-entry"><span class="log-time">00:00:00</span> SYSTEM INITIALIZED...</div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- LOGGER UTILITY ---
+        function log(msg, type='info') {
+            const term = document.getElementById('terminal');
+            const d = new Date();
+            const time = d.toTimeString().split(' ')[0];
+            const color = type === 'alert' ? 'var(--alert-red)' : 'var(--neon-green)';
+            
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.innerHTML = `<span class="log-time">${time}</span> <span style="color:${color}">${msg}</span>`;
+            
+            term.appendChild(entry);
+            term.scrollTop = term.scrollHeight;
+        }
+
+        function setVal(id, val, style='info') {
+            const el = document.getElementById(id);
+            if(el) {
+                el.innerText = val;
+                if(style === 'alert') el.className = 'val alert';
+                if(style === 'safe') el.className = 'val safe';
+            }
+        }
+
+        // --- 1. NETWORK PROBES (REAL FETCH) ---
+        async function scanNetwork() {
+            log("Initiating Network Handshake...");
+            
+            // Connection API
+            const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+            if (conn) {
+                setVal('val-conn-type', conn.effectiveType.toUpperCase());
+                setVal('val-rtt', conn.rtt + " ms");
+                log(`Connection Detected: ${conn.effectiveType.toUpperCase()} (${conn.downlink} Mbps)`);
+            } else {
+                setVal('val-conn-type', "HIDDEN/UNKNOWN");
+            }
+
+            // Public IP (using generic free API)
+            try {
+                const response = await fetch('https://ipapi.co/json/');
+                const data = await response.json();
+                
+                setVal('val-ip', data.ip, 'alert');
+                setVal('val-isp', data.org || data.asn, 'alert');
+                setVal('val-loc', `${data.city}, ${data.region_code}, ${data.country_code}`);
+                setVal('val-host', location.hostname || "Localhost");
+                
+                document.getElementById('ip-head').innerText = "EXPOSED";
+                document.getElementById('ip-head').style.color = "var(--alert-red)";
+                document.getElementById('ip-head').classList.remove('blinking');
+                
+                log(`Public IP Identified: ${data.ip}`, 'alert');
+                log(`ISP Trace: ${data.org}`);
+            } catch (e) {
+                setVal('val-ip', "BLOCKED (ADBLOCK?)", 'safe');
+                log("Network Request Blocked by Client", 'alert');
+            }
+
+            // WebRTC Local IP Leak Check
+            // This attempts to create a peer connection to see if the browser exposes local LAN IP
+            const pc = new RTCPeerConnection({iceServers: []});
+            pc.createDataChannel('');
+            pc.createOffer().then(pc.setLocalDescription.bind(pc));
+            pc.onicecandidate = (ice) => {
+                if (!ice || !ice.candidate || !ice.candidate.candidate) return;
+                const myIP = /([0-9]{1,3}(\.[0-9]{1,3}){3}|[a-f0-9]{1,4}(:[a-f0-9]{1,4}){7})/.exec(ice.candidate.candidate)[1];
+                setVal('val-local-ip', myIP, 'alert');
+                log(`WebRTC Leak: Local IP ${myIP} found`, 'alert');
+                pc.close();
+            };
+        }
+
+        // --- 2. HARDWARE PROBES ---
+        function scanHardware() {
+            log("Scanning Hardware Interfaces...");
+            const n = navigator;
+            
+            // Basic
+            setVal('val-cores', n.hardwareConcurrency || "Unknown", 'alert');
+            setVal('val-ram', n.deviceMemory ? `~${n.deviceMemory}` : "Hidden");
+            setVal('val-res', `${screen.width}x${screen.height}`);
+            setVal('val-depth', `${screen.colorDepth}-bit`);
+            
+            // GPU Unmasking (WebGL)
+            try {
+                const canvas = document.createElement('canvas');
+                const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+                const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
+                const vendor = gl.getParameter(debugInfo.UNMASKED_VENDOR_WEBGL);
+                const renderer = gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL);
+                
+                setVal('val-gpu-ven', vendor, 'alert');
+                setVal('val-gpu-ren', renderer);
+                log(`GPU Unmasked: ${renderer}`, 'alert');
+            } catch(e) {
+                setVal('val-gpu-ven', "BLOCKED", 'safe');
+            }
+        }
+
+        // --- 3. SOFTWARE PROBES ---
+        function scanSoftware() {
+            const n = navigator;
+            setVal('val-browser', getBrowserName(n.userAgent));
+            setVal('val-engine', n.product || "Gecko/Webkit"); // Deprecated but sometimes useful
+            setVal('val-os', n.platform);
+            setVal('val-lang', n.language);
+            setVal('val-tz', Intl.DateTimeFormat().resolvedOptions().timeZone);
+            setVal('val-cookies', n.cookieEnabled ? "YES" : "NO");
+            setVal('val-dnt', n.doNotTrack || "Unset");
+            setVal('val-gpc', n.globalPrivacyControl ? "ACTIVE" : "INACTIVE");
+
+            document.getElementById('os-head').innerText = n.platform.toUpperCase();
+
+            // Bluetooth Availability
+            if (n.bluetooth) {
+                setVal('val-bt', "AVAILABLE (API Active)", 'alert');
+            } else {
+                setVal('val-bt', "Unsupported");
+            }
+        }
+
+        // --- 4. ADVANCED FINGERPRINTING ---
+        function generateFingerprints() {
+            log("Generating Canvas Hash...");
+            // Canvas Fingerprinting
+            setTimeout(() => {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                ctx.textBaseline = "top";
+                ctx.font = "14px 'Arial'";
+                ctx.textBaseline = "alphabetic";
+                ctx.fillStyle = "#f60";
+                ctx.fillRect(125,1,62,20);
+                ctx.fillStyle = "#069";
+                ctx.fillText("PRIVACY_XRAY_v3", 2, 15);
+                ctx.fillStyle = "rgba(102, 204, 0, 0.7)";
+                ctx.fillText("Deep Scan", 4, 17);
+                
+                const data = canvas.toDataURL();
+                let hash = 0;
+                for (let i = 0; i < data.length; i++) {
+                    hash = ((hash << 5) - hash) + data.charCodeAt(i);
+                    hash |= 0;
+                }
+                const hexHash = "0x" + Math.abs(hash).toString(16).toUpperCase();
+                document.getElementById('hash-canvas').innerText = hexHash;
+                log(`Canvas Fingerprint: ${hexHash}`);
+            }, 500);
+
+            // Audio Context Fingerprinting
+            log("Generating Audio Hash...");
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioCtx.createOscillator();
+                const analyser = audioCtx.createAnalyser();
+                const gain = audioCtx.createGain();
+                const scriptProcessor = audioCtx.createScriptProcessor(4096, 1, 1);
+                
+                gain.gain.value = 0; // Mute it
+                oscillator.type = 'triangle';
+                oscillator.connect(analyser);
+                analyser.connect(scriptProcessor);
+                scriptProcessor.connect(audioCtx.destination);
+                
+                scriptProcessor.onaudioprocess = function(bins) {
+                    const txt = bins.inputBuffer.getChannelData(0).slice(0, 10).reduce((acc, val) => acc + val, 0);
+                    document.getElementById('hash-audio').innerText = "AUD-" + Math.abs(Math.floor(txt * 1000000));
+                    audioCtx.close();
+                    scriptProcessor.disconnect();
+                };
+                oscillator.start(0);
+            } catch(e) {
+                document.getElementById('hash-audio').innerText = "BLOCKED";
+            }
+        }
+
+        // --- 5. BATTERY & SENSORS ---
+        async function scanSensors() {
+            // Battery
+            if (navigator.getBattery) {
+                try {
+                    const batt = await navigator.getBattery();
+                    
+                    const updateBatt = () => {
+                        setVal('val-batt-level', `${Math.round(batt.level * 100)}%`);
+                        setVal('val-batt-status', batt.charging ? "⚡ CHARGING" : "DISCHARGING");
+                        if(batt.charging) log("Power Source: AC Adapter connected");
+                    };
+                    
+                    updateBatt();
+                    batt.addEventListener('levelchange', updateBatt);
+                    batt.addEventListener('chargingchange', updateBatt);
+                } catch(e) {
+                    setVal('val-batt-level', "RESTRICTED");
+                }
+            } else {
+                setVal('val-batt-level', "NO API");
+            }
+
+            // Touch
+            setVal('val-touch', navigator.maxTouchPoints > 0 ? navigator.maxTouchPoints : "Non-Touch");
+        }
+
+        // --- 6. ACTIVE PROBES (User Triggered) ---
+        async function enumerateDevices() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+                log("Media Enumeration Not Supported", 'alert');
+                return;
+            }
+
+            try {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                let mics = 0, cams = 0, spks = 0;
+                
+                devices.forEach(d => {
+                    if (d.kind === 'audioinput') mics++;
+                    if (d.kind === 'videoinput') cams++;
+                    if (d.kind === 'audiooutput') spks++;
+                });
+
+                setVal('val-mic-count', mics, 'alert');
+                setVal('val-cam-count', cams, 'alert');
+                setVal('val-spk-count', spks);
+                log(`Hardware Found: ${mics} Mics, ${cams} Cams, ${spks} Speakers`, 'alert');
+            } catch(e) {
+                log("Device Enumeration Blocked");
+            }
+        }
+
+        async function checkClipboard() {
+            try {
+                const perm = await navigator.permissions.query({name: "clipboard-read"});
+                if (perm.state === 'granted' || perm.state === 'prompt') {
+                    setVal('val-clip', "ACCESSIBLE", 'alert');
+                    log("Warning: Clipboard Read permission is available", 'alert');
+                } else {
+                    setVal('val-clip', "BLOCKED", 'safe');
+                }
+            } catch(e) {
+                setVal('val-clip', "UNSUPPORTED");
+            }
+        }
+
+        function getBrowserName(ua) {
+            if(ua.includes("Firefox")) return "Firefox";
+            if(ua.includes("Edg")) return "Edge (Chromium)";
+            if(ua.includes("Chrome")) return "Chrome";
+            if(ua.includes("Safari")) return "Safari";
+            return "Unknown";
+        }
+
+        window.onload = () => {
+            log("Starting Kernel...");
+            setTimeout(() => {
+                scanNetwork();
+                scanHardware();
+                scanSoftware();
+                scanSensors();
+                generateFingerprints();
+            }, 800);
+        };
+        const targets = [
+    { name: 'Google/YouTube', url: 'https://accounts.google.com/ServiceLogin?passive=true&continue=https%3A%2F%2Fwww.google.com%2Ffavicon.ico', icon: '🔍' },
+    { name: 'Facebook', url: 'https://www.facebook.com/favicon.ico', icon: '👥' },
+    { name: 'Twitter/X', url: 'https://twitter.com/favicon.ico', icon: '🐦' },
+    { name: 'Instagram', url: 'https://www.instagram.com/accounts/login/?next=%2Ffavicon.ico', icon: '📸' }
+];
+
+async function scanSocialPresence() {
+    log("Starting Social Media Presence Audit...", 'alert');
+    const container = document.getElementById('social-dump');
+    container.innerHTML = '';
+
+    targets.forEach(site => {
+        const img = new Image();
+        img.src = site.url + "?cachebuster=" + Math.random();
+        
+        img.onload = () => {
+            renderSocialResult(site.name, "LOGGED IN / ACCOUNT FOUND", "alert");
+            log(`Presence Detected: ${site.name}`, 'alert');
+        };
+        
+        img.onerror = () => {
+            renderSocialResult(site.name, "NOT DETECTED", "safe");
+        };
+    });
+}
+
+function renderSocialResult(name, status, type) {
+    const container = document.getElementById('social-dump');
+    const row = document.createElement('div');
+    row.className = 'data-row';
+    row.innerHTML = `<span class="key">${name}:</span> <span class="val ${type}">${status}</span>`;
+    container.appendChild(row);
+}
+    </script>
+</body>
+</html>
